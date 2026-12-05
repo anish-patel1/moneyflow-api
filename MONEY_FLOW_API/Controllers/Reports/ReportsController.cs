@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MONEY_FLOW_API.IService;
 using MONEY_FLOW_API.Model;
+using System.Data.SqlClient;
 
 namespace MONEY_FLOW_API.Controllers
 {
@@ -17,41 +18,60 @@ namespace MONEY_FLOW_API.Controllers
             _reportsService = reportsService;
         }
 
+        private async Task<IActionResult> ExecuteReportAsync<T>(Func<Task<T>> operation)
+        {
+            try
+            {
+                var data = await operation();
+                return Ok(data);
+            }
+            catch (SqlException ex)
+            {
+                return StatusCode(500, new
+                {
+                    success = false,
+                    type = "error",
+                    message = ex.Message
+                });
+            }
+            catch (Exception)
+            {
+                return StatusCode(500, new
+                {
+                    success = false,
+                    type = "error",
+                    message = "Failed to load report data."
+                });
+            }
+        }
+
         #region # Monthly Reconciliation Report
         [HttpPost]
-        public async Task<IActionResult> MonthlyReconciliation(Reports obj)
+        public Task<IActionResult> MonthlyReconciliation(Reports obj)
         {
-            var data = await _reportsService.MonthlyReconciliation(obj);
-
-            return Ok(data);
+            return ExecuteReportAsync(() => _reportsService.MonthlyReconciliation(obj));
         }
 
         [HttpPost]
-        public async Task<IActionResult> CategoryBreakdown(Reports obj)
+        public Task<IActionResult> CategoryBreakdown(Reports obj)
         {
-            var data = await _reportsService.CategoryBreakdown(obj);
-
-            return Ok(data);
+            return ExecuteReportAsync(() => _reportsService.CategoryBreakdown(obj));
         }
         #endregion
 
         #region # Year at a Glance (Expense Pivot)
         [HttpPost]
-        public async Task<IActionResult> YearAtAGlance(Reports obj)
+        public Task<IActionResult> YearAtAGlance(Reports obj)
         {
-            var data = await _reportsService.YearAtAGlance(obj);
-
-            return Ok(data);
+            return ExecuteReportAsync(() => _reportsService.YearAtAGlance(obj));
         }
         #endregion
 
         #region # Savings Summary & Trends
         [HttpPost]
-        public async Task<IActionResult> SavingsSummary(Reports obj)
+        public Task<IActionResult> SavingsSummary(Reports obj)
         {
-            var data = await _reportsService.SavingsSummary(obj);
-
-            return Ok(data);
+            return ExecuteReportAsync(() => _reportsService.SavingsSummary(obj));
         }
         #endregion
     }
